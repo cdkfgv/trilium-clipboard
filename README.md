@@ -69,7 +69,7 @@ go run cmd/trilium-clipboard/main.go
 
 ### 命令行参数
 
-- `-url string`: Trilium ETAPI 基础 URL (默认 "http://192.168.31.250:8280/etapi")
+- `-url string`: Trilium ETAPI 基础 URL (默认 "http://127.0.0.1:8080/etapi")
 - `-token string`: ETAPI 授权令牌
 - `-interval int`: 轮询间隔（毫秒）(默认 2000)
 - `-min-length int`: 处理内容的最小长度 (默认 2)
