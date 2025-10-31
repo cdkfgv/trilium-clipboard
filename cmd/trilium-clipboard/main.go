@@ -16,9 +16,36 @@ import (
 	"trilium-clipboard/internal/version"
 
 	"go.uber.org/zap"
+	"golang.org/x/sys/windows/svc"
 )
 
 func main() {
+	// 检查是否作为 Windows 服务运行
+	isService, err := svc.IsWindowsService()
+	if err != nil {
+		fmt.Printf("Failed to determine if we are running in service mode: %v\n", err)
+		os.Exit(1)
+	}
+
+	if isService {
+		// 作为服务运行
+		runService("trilium-clipboard", false)
+		return
+	}
+
+	// 作为普通应用程序运行
+	runApplication()
+}
+
+// runService 是 Windows 服务入口点的占位符函数
+// 为了简化代码，我们暂时将其设置为直接运行应用程序
+func runService(name string, isDebug bool) {
+	// 在实际实现中，这里应该处理 Windows 服务逻辑
+	// 目前我们只是简单地运行应用程序
+	runApplication()
+}
+
+func runApplication() {
 	// 解析命令行参数
 	versionFlag := flag.Bool("version", false, "Print version information and exit")
 
@@ -54,6 +81,26 @@ func main() {
 		os.Exit(1)
 	}
 	defer log.Sync()
+
+	// 如果命令行参数中提供了配置，则保存到配置文件
+	if len(os.Args) > 1 {
+		// 检查是否有除程序名和-version以外的参数
+		hasConfigArgs := false
+		for _, arg := range os.Args[1:] {
+			if arg != "-version" && arg != "--version" {
+				hasConfigArgs = true
+				break
+			}
+		}
+		
+		if hasConfigArgs {
+			if err := cfg.SaveToFile("config.ini", log.Logger); err != nil {
+				log.Warn("无法保存配置到文件", zap.Error(err))
+			} else {
+				log.Info("已将命令行参数保存到配置文件")
+			}
+		}
+	}
 
 	// 打印启动信息
 	log.Info("📋 Trilium Clipboard Syncer Started",

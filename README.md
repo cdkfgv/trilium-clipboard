@@ -1,50 +1,82 @@
-# Trilium 剪贴板同步工具
+# Trilium Clipboard Syncer
 
-这是一个将剪贴板内容自动同步到 Trilium 笔记的工具。它可以监控系统剪贴板的变化，并将新的剪贴板内容自动追加到 Trilium 的当日笔记中。
+Trilium Clipboard Syncer 是一个将剪贴板内容自动同步到 Trilium 笔记的工具。
 
-**版本：0.1.0**
+## 功能特点
 
-## 功能特性
+- 自动监控剪贴板变化
+- 将剪贴板内容追加到 Trilium 笔记中
+- 支持配置同步间隔和内容过滤
+- 支持 Windows 系统托盘图标
+- 避免重复内容写入
 
-- 实时监控系统剪贴板
-- 自动将剪贴板内容同步到 Trilium 当日笔记
-- 去重机制，避免重复内容上传
-- 支持配置文件和命令行参数
-- 多级日志记录（控制台和文件）
-- 启动时自动检测 Trilium 连接状态
-- 获取并显示 Trilium 版本信息
-- 可自定义可执行文件图标
+## 安装
 
-## 安装依赖
+有两种方式安装和使用 Trilium Clipboard Syncer：
 
-在运行此工具之前，需要安装以下依赖：
+### 方法一：使用安装包安装（推荐）
 
-### Windows
-```powershell
-# PowerShell 剪贴板访问已内置支持
-```
+1. 下载并运行安装程序 `trilium-clipboard-installer.exe`
+2. 在安装过程中输入 Trilium 服务器地址和 ETAPI token
+3. 完成安装后，程序会自动启动
 
-### macOS
+### 方法二：便携式使用
+
+1. 下载预编译的可执行文件
+2. 创建配置文件 config.ini（参考下文配置说明）
+3. 运行 trilium-clipboard.exe
+
+## 依赖安装
+
+确保已安装 Go 1.21 或更高版本。
+
 ```bash
-# pbpaste 剪贴板访问已内置支持
+go mod tidy
 ```
 
-### Linux
-```bash
-sudo apt-get install xclip
-# 或者
-sudo yum install xclip
+## 构建
+
+### 自动构建
+
+在 Windows 上运行构建脚本：
+
+```cmd
+build.bat
 ```
 
-## 配置文件
+构建脚本会自动完成以下操作：
+1. 从代码中提取版本号
+2. 编译 Windows 可执行文件
+3. （可选）使用 UPX 压缩减小文件大小
+4. （可选）创建 Windows 安装包（需要安装 NSIS）
 
-项目支持通过 `config.ini` 文件进行配置。如果未提供配置文件，则使用默认配置。
+### 手动构建
 
-示例配置文件：
+```cmd
+go build -ldflags="-s -w" -trimpath -o bin/trilium-clipboard.exe cmd/trilium-clipboard/main.go
+```
+
+## 命令行参数
+
+- `-version` - 显示版本信息
+- `-h` - 显示帮助信息
+
+## Trilium 配置
+
+1. 在 Trilium 中生成 ETAPI token：
+   - 打开 Trilium
+   - 进入 Options -> ETAPI
+   - 点击 "Create new token"
+   - 保存生成的 token
+
+2. 配置 Trilium Clipboard Syncer：
+   - 如果使用安装包安装，在安装过程中会提示输入配置
+   - 如果便携式使用，需要创建 config.ini 文件：
+
 ```ini
 [trilium]
-url=http://192.168.31.250:8280/etapi
-token=b48jiHlkNdJB_2cwcO/ex+hwlaYMe4O3fyre4ZTARdSNfIDBGGLI6Hr8=
+url=http://127.0.0.1:8080/etapi
+token=your_etapi_token_here
 
 [app]
 polling_interval_ms=2000
@@ -55,118 +87,36 @@ db_file=./history.db
 level=info
 ```
 
-配置优先级：命令行参数 > 配置文件 > 默认值
-
-## 构建和运行
-
-### 使用编译脚本
-
-项目提供了构建脚本来简化构建过程：
-
-```bash
-# Windows Command Prompt
-build.bat
-
-# 终极优化构建（包含UPX压缩）
-# Windows Command Prompt
-build-ultimate.bat
-```
-
-构建后的可执行文件将命名为 `trilium-clipboard-v<版本号>-windows-amd64.exe` 格式。
-
-### 自定义图标
-
-要为可执行文件添加自定义图标：
-
-1. 准备一个 ICO 格式的图标文件
-2. 将图标文件命名为 `trilium-clipboard-icon.ico`
-3. 将图标文件放置在项目根目录下
-4. 运行构建脚本，图标将自动嵌入到可执行文件中
-
-### 手动构建
-```bash
-# 基础构建
-go build -o bin/trilium-clipboard-v0.1.0-windows-amd64.exe cmd/trilium-clipboard/main.go
-
-# 优化构建（减小文件体积）
-go build -ldflags="-s -w" -trimpath -o bin/trilium-clipboard-v0.1.0-windows-amd64.exe cmd/trilium-clipboard/main.go
-
-# 终极优化构建（UPX压缩）
-go build -ldflags="-s -w" -trimpath -o bin/trilium-clipboard-v0.1.0-windows-amd64.exe cmd/trilium-clipboard/main.go
-upx --best --lzma bin/trilium-clipboard-v0.1.0-windows-amd64.exe
-```
-
-### 运行
-```bash
-# 使用默认配置运行
-go run cmd/trilium-clipboard/main.go
-
-# 或者使用编译后的可执行文件
-./bin/trilium-clipboard-v0.1.0-windows-amd64.exe
-
-# 查看版本信息
-./bin/trilium-clipboard-v0.1.0-windows-amd64.exe -version
-```
-
-### 命令行参数
-
-- `-url string`: Trilium ETAPI 基础 URL (默认 "http://127.0.0.1:8080/etapi")
-- `-token string`: ETAPI 授权令牌
-- `-interval int`: 轮询间隔（毫秒）(默认 2000)
-- `-min-length int`: 处理内容的最小长度 (默认 2)
-- `-db string`: SQLite 数据库文件路径 (默认 "./history.db")
-- `-label string`: 自定义标签（默认使用主机名）
-- `-separator string`: 内容追加格式字符串
-- `-version`: 显示版本信息并退出
-
-## 日志系统
-
-应用会同时将日志输出到控制台和文件。日志文件按日期分割，格式为 `yyyy-mm-dd.log`。
-支持的日志级别：
-- debug: 调试信息
-- info: 一般信息（默认）
-- warn: 警告信息
-- error: 错误信息
-
-## 配置 Trilium
-
-1. 在 Trilium 中创建一个 ETAPI 令牌
-2. 确保 Trilium 服务器正在运行并可访问
-3. 将令牌和服务器地址配置到本工具中
-
 ## 使用说明
 
-1. 启动工具后，它会在后台持续监控剪贴板
-2. 当检测到新的剪贴板内容时，会自动上传到 Trilium 当日笔记
-3. 每条内容会以时间戳和主机名（或自定义标签）作为标识
-4. 30分钟内相同的内容会被自动过滤，避免重复上传
+1. 确保 Trilium 服务正在运行
+2. 运行 trilium-clipboard.exe
+3. 程序会在系统托盘中显示图标
+4. 复制文本到剪贴板，程序会自动将其同步到 Trilium
 
-## 数据库
+## 数据库和日志
 
-工具使用 SQLite 数据库（默认为 history.db）来记录已上传的内容，以实现去重功能。
+- 历史记录保存在 history.db SQLite 数据库中
+- 日志级别可通过 config.ini 中的 log.level 配置
 
-## 停止运行
+## 停止程序
 
-按 `Ctrl+C` 可以优雅地停止程序。
+- 右键点击系统托盘图标，选择 "退出"
+- 或者在任务管理器中结束进程
 
 ## 项目结构
 
 ```
-trilium-clipboard/
-├── config.ini                # 配置文件（可选）
-├── trilium-clipboard-icon.ico # 可执行文件图标（可选）
-├── build.bat                 # Windows 基础构建脚本
-├── build-ultimate.bat        # Windows 终极优化构建脚本（含UPX压缩）
-├── cmd/                      # 主程序入口
-│   └── trilium-clipboard/    # 主应用程序
-│       └── main.go           # 应用程序入口文件
-├── internal/                 # 内部包（私有代码）
-│   ├── config/               # 配置相关代码
-│   ├── logger/               # 日志相关代码
-│   ├── database/             # 数据库操作代码
-│   ├── clipboard/            # 剪贴板操作代码
-│   ├── trilium/              # Trilium API 客户端代码
-│   └── version/              # 版本信息
-├── go.mod                    # Go 模块定义文件
-└── go.sum                    # 依赖校验文件
+├── cmd\trilium-clipboard      # 主程序入口
+├── internal
+│   ├── clipboard              # 剪贴板监控功能
+│   ├── config                 # 配置管理
+│   ├── database               # 数据库操作
+│   ├── logger                 # 日志系统
+│   ├── trilium                # Trilium API 接口
+│   └── version                # 版本信息
+├── build.bat                  # Windows 构建脚本
+├── installer.nsi              # Windows 安装包脚本
+└── README.md
 ```
+

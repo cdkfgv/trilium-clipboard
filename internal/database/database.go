@@ -3,6 +3,8 @@ package database
 import (
 	"database/sql"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	_ "github.com/glebarez/sqlite"
@@ -19,6 +21,12 @@ type DB struct {
 // NewDatabase 创建并初始化数据库
 func NewDatabase(dbFile string, l *logger.Logger) (*DB, error) {
 	l.Info("Initializing database", zap.String("db_file", dbFile))
+
+	// 确保数据库文件的目录存在
+	dbDir := filepath.Dir(dbFile)
+	if err := os.MkdirAll(dbDir, 0755); err != nil {
+		return nil, fmt.Errorf("failed to create database directory: %w", err)
+	}
 
 	// 确保使用 UTF-8 编码打开数据库
 	db, err := sql.Open("sqlite", dbFile+"?_pragma=encoding(\"UTF-8\")")

@@ -28,3 +28,6 @@ vendor/
 
 # macOS
 .DS_Store
+
+
+bin/
