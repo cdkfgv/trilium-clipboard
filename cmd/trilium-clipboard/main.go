@@ -2,29 +2,33 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"trilium-clipboard/internal/config"
-	"trilium-clipboard/internal/logger"
-	"trilium-clipboard/internal/database"
 	"trilium-clipboard/internal/clipboard"
+	"trilium-clipboard/internal/config"
+	"trilium-clipboard/internal/database"
+	"trilium-clipboard/internal/logger"
 	"trilium-clipboard/internal/trilium"
+	"trilium-clipboard/internal/version"
+
 	"go.uber.org/zap"
 )
 
 func main() {
-	// 初始化日志
-	log, err := logger.NewLogger()
-	if err != nil {
-		panic(err)
-	}
-	defer log.Sync()
+	// 解析命令行参数
+	versionFlag := flag.Bool("version", false, "Print version information and exit")
 
-	// 初始化配置
-	cfg := config.NewDefaultConfig()
+	// 初始化配置（先创建一个临时logger用于加载配置）
+	tempLogger, _ := zap.NewProduction()
+	cfg, err := config.LoadFromFile("config.ini", tempLogger)
+	if err != nil {
+		fmt.Printf("加载配置文件失败: %v\n", err)
+		os.Exit(1)
+	}
 
 	// 命令行参数覆盖
 	flag.StringVar(&cfg.TriliumURL, "url", cfg.TriliumURL, "Trilium ETAPI base URL")
@@ -37,8 +41,23 @@ func main() {
 
 	flag.Parse()
 
+	// 如果指定了-version参数，则只打印版本信息并退出
+	if *versionFlag {
+		fmt.Printf("Trilium Clipboard Syncer v%s\n", version.Version)
+		return
+	}
+
+	// 初始化日志
+	log, err := logger.NewLogger(cfg.LogLevel)
+	if err != nil {
+		fmt.Printf("初始化日志失败: %v\n", err)
+		os.Exit(1)
+	}
+	defer log.Sync()
+
 	// 打印启动信息
 	log.Info("📋 Trilium Clipboard Syncer Started",
+		zap.String("version", version.Version),
 		zap.String("trilium_url", cfg.TriliumURL),
 		zap.Int("interval_ms", cfg.PollingIntervalMS),
 		zap.Int("min_length", cfg.MinLength),
@@ -46,15 +65,27 @@ func main() {
 		zap.String("label", cfg.Label),
 	)
 
+	// 初始化Trilium客户端
+	triliumClient := trilium.NewClient(cfg, log)
+
+	// 获取 Trilium 版本信息
+	appInfo, err := triliumClient.GetAppInfo()
+	if err != nil {
+		log.Warn("获取 Trilium 应用信息失败", zap.Error(err))
+	} else {
+		log.Info("Trilium 应用信息",
+			zap.String("version", appInfo.AppVersion),
+			zap.String("buildDate", appInfo.BuildDate),
+			zap.String("dataDirectory", appInfo.DataDirectory),
+		)
+	}
+
 	// 初始化数据库
 	db, err := database.NewDatabase(cfg.DBFile, log)
 	if err != nil {
 		log.Fatal("Failed to initialize database", zap.Error(err))
 	}
 	defer db.Close()
-
-	// 初始化Trilium客户端
-	client := trilium.NewClient(cfg, log)
 
 	log.Info("Listening to clipboard...", zap.String("hint", "Press Ctrl+C to exit"))
 
@@ -70,7 +101,7 @@ func main() {
 	for {
 		select {
 		case <-ticker.C:
-			processClipboard(log, cfg, db, client)
+			processClipboard(log, cfg, db, triliumClient)
 		case <-sigChan:
 			log.Info("Shutting down...")
 			return

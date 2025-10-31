@@ -1,0 +1,29 @@
+Trilium Clipboard Syncer Icon Design Concept
+
+Main Elements:
+1. Clipboard - Represents clipboard functionality
+2. Cloud/Arrow - Represents syncing/uploading to Trilium
+3. Note/Document - Represents Trilium notes
+
+Color Scheme:
+- Blue (#4285F4) - Trust, reliability
+- Gray (#5F6368) - Professional, neutral
+- White - Clean, simple
+
+Icon Design (16x16 to 256x256):
+- Central clipboard shape (gray outline)
+- Document/Note inside clipboard (white with blue lines)
+- Upward arrow or cloud symbol above clipboard (blue)
+- Simple, recognizable at small sizes
+
+ASCII representation of the concept:
+   [↑]
+ [┌───┐]
+ [│📄 │]
+ [│...│]
+ [└───┘]
+
+The icon should convey:
+1. Clipboard functionality
+2. Data transfer/syncing
+3. Note-taking application

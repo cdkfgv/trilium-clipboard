@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Clipboard base -->
+  <rect x="25" y="10" width="50" height="70" rx="5" fill="#f8f9fa" stroke="#5f6368" stroke-width="2"/>
+  
+  <!-- Clipboard clip -->
+  <rect x="40" y="5" width="20" height="10" rx="3" fill="#5f6368"/>
+  
+  <!-- Note lines -->
+  <line x1="35" y1="25" x2="65" y2="25" stroke="#4285F4" stroke-width="2"/>
+  <line x1="35" y1="35" x2="65" y2="35" stroke="#4285F4" stroke-width="2"/>
+  <line x1="35" y1="45" x2="55" y2="45" stroke="#4285F4" stroke-width="2"/>
+  
+  <!-- Upload arrow -->
+  <path d="M50 85 L50 65 M50 65 L42 73 M50 65 L58 73" fill="none" stroke="#4285F4" stroke-width="3" stroke-linecap="round"/>
+</svg>

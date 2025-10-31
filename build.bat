@@ -1,33 +1,76 @@
 @echo off
 REM Trilium Clipboard Syncer - Windows Build Script
 
-echo 正在构建 Trilium Clipboard Syncer...
-echo.
+REM Get version from version.go file
+for /f "tokens=3 delims== " %%i in ('findstr "const Version" internal\version\version.go') do set VERSION=%%i
+set VERSION=%VERSION:"=%
+set VERSION=%VERSION: =%
 
-REM 设置输出目录
+if "%VERSION%"=="" (
+    echo Failed to extract version from internal\version\version.go
+    exit /b 1
+)
+
+set OUTPUT_NAME=trilium-clipboard-v%VERSION%-windows-amd64.exe
+
+echo Building Trilium Clipboard Syncer v%VERSION%...
+echo.
+REM Set output directory
 set OUTPUT_DIR=bin
 if not exist %OUTPUT_DIR% mkdir %OUTPUT_DIR%
 
-REM 构建 Windows 可执行文件（优化版本）
-echo 正在编译优化版 Windows 可执行文件...
-go build -ldflags="-s -w" -trimpath -o %OUTPUT_DIR%\trilium-clipboard.exe cmd\trilium-clipboard\main.go
+REM Generate icon resource if icon exists
+if exist trilium-clipboard-icon.ico (
+    echo Generating icon resource...
+    echo Found icon file: trilium-clipboard-icon.ico
+    echo Icon file size:
+    for %%A in (trilium-clipboard-icon.ico) do echo %%~zA bytes
+    
+    REM Clean any existing resource file
+    if exist cmd\trilium-clipboard\rsrc.syso del cmd\trilium-clipboard\rsrc.syso
+    
+    go install github.com/akavel/rsrc@latest
+    rsrc -ico trilium-clipboard-icon.ico -o cmd/trilium-clipboard/rsrc.syso
+    
+    REM Check if rsrc.syso was created
+    if exist cmd\trilium-clipboard\rsrc.syso (
+        echo Successfully generated rsrc.syso
+        echo Resource file size: 
+        for %%A in (cmd\trilium-clipboard\rsrc.syso) do echo %%~zA bytes
+    ) else (
+        echo Failed to generate rsrc.syso
+    )
+) else (
+    echo No icon file found, building without icon...
+)
 
+REM Build Windows executable (optimized version)
+echo Compiling optimized Windows executable...
+go build -ldflags="-s -w" -trimpath -o %OUTPUT_DIR%\%OUTPUT_NAME% cmd\trilium-clipboard\main.go
+
+REM Show the resulting executable info
 if %ERRORLEVEL% EQU 0 (
     echo.
-    echo 构建成功！可执行文件位于: %OUTPUT_DIR%\trilium-clipboard.exe
+    echo Build successful! Executable located at: %OUTPUT_DIR%\%OUTPUT_NAME%
     echo.
-    REM 显示文件大小
-    for %%A in ("%OUTPUT_DIR%\trilium-clipboard.exe") do (
-        echo 文件大小: %%~zA 字节
+    REM Display file size
+    for %%A in ("%OUTPUT_DIR%\%OUTPUT_NAME%") do (
+        echo Executable file size: %%~zA bytes
     )
     echo.
-    echo 要运行程序，请执行以下命令:
-    echo   %OUTPUT_DIR%\trilium-clipboard.exe
+    echo To run the program, execute the following command:
+    echo   %OUTPUT_DIR%\%OUTPUT_NAME%
     echo.
-    echo 要查看可用参数，请执行以下命令:
-    echo   %OUTPUT_DIR%\trilium-clipboard.exe -h
+    echo To view available parameters, execute the following command:
+    echo   %OUTPUT_DIR%\%OUTPUT_NAME% -h
 ) else (
     echo.
-    echo 构建失败，请检查错误信息。
+    echo Build failed, please check error messages.
     exit /b %ERRORLEVEL%
+)
+
+REM Clean up temporary resource file
+if exist cmd\trilium-clipboard\rsrc.syso (
+    echo Cleaning up temporary resource file...
+    del cmd\trilium-clipboard\rsrc.syso
 )

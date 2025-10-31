@@ -20,12 +20,52 @@ type Client struct {
 	logger *logger.Logger
 }
 
+// AppInfo Trilium应用信息结构
+type AppInfo struct {
+	AppVersion     string `json:"appVersion"`
+	BuildDate      string `json:"buildDate"`
+	BuildRevision  string `json:"buildRevision"`
+	DataDirectory  string `json:"dataDirectory"`
+	// 其他可能的字段可以按需添加
+}
+
 // NewClient 创建Trilium客户端
 func NewClient(cfg *config.Config, l *logger.Logger) *Client {
 	return &Client{
 		config: cfg,
 		logger: l,
 	}
+}
+
+// GetAppInfo 获取Trilium应用信息
+func (c *Client) GetAppInfo() (*AppInfo, error) {
+	url := c.config.TriliumURL + "/app-info"
+	c.logger.Debug("Fetching Trilium app info", zap.String("url", url))
+
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.config.APIToken)
+
+	resp, err := c.config.HTTPClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		errMsg := fmt.Sprintf("HTTP %d: %s", resp.StatusCode, string(body))
+		return nil, fmt.Errorf("get app info failed: %s", errMsg)
+	}
+
+	var appInfo AppInfo
+	if err = json.NewDecoder(resp.Body).Decode(&appInfo); err != nil {
+		return nil, fmt.Errorf("failed to decode JSON: %w", err)
+	}
+
+	return &appInfo, nil
 }
 
 var (

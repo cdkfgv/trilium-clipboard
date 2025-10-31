@@ -5,6 +5,8 @@ go 1.25.3
 require (
 	github.com/glebarez/sqlite v1.11.0
 	go.uber.org/zap v1.27.0
+	gopkg.in/ini.v1 v1.67.0
+	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 )
 
 require (
