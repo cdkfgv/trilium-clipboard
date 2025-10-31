@@ -134,6 +134,8 @@ func (c *Client) GetNoteContent(noteId string) (string, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+c.config.APIToken)
 	req.Header.Set("Accept", "text/plain")
+	// 明确设置接受 UTF-8 编码
+	req.Header.Set("Accept-Charset", "utf-8")
 
 	resp, err := c.config.HTTPClient.Do(req)
 	if err != nil {
@@ -173,11 +175,15 @@ func (c *Client) PutNoteContent(noteId, content string) error {
 	url := c.config.TriliumURL + strings.ReplaceAll(c.config.PutNoteContentURL, "{noteId}", noteId)
 	c.logger.Debug("Updating note content", zap.String("note_id", noteId))
 
-	req, err := http.NewRequest("PUT", url, strings.NewReader(content))
+	// 转换内容为 UTF-8 字节流
+	contentReader := strings.NewReader(content)
+
+	req, err := http.NewRequest("PUT", url, contentReader)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.config.APIToken)
+	// 明确设置内容类型和字符编码为 UTF-8
 	req.Header.Set("Content-Type", "text/plain;charset=UTF-8")
 
 	resp, err := c.config.HTTPClient.Do(req)

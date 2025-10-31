@@ -18,7 +18,8 @@ func GetClipboard(l *logger.Logger) (string, error) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
-		cmd = exec.Command("powershell", "-Command", "Get-Clipboard")
+		// 使用 chcp 65001 设置代码页为 UTF-8 来解决中文乱码问题
+		cmd = exec.Command("powershell", "-Command", "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Clipboard")
 	case "darwin":
 		cmd = exec.Command("pbpaste")
 	case "linux":
@@ -32,6 +33,11 @@ func GetClipboard(l *logger.Logger) (string, error) {
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = os.Stderr // 输出错误到标准错误
+
+	// 设置输出编码为 UTF-8
+	if runtime.GOOS == "windows" {
+		cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8")
+	}
 
 	err := cmd.Run()
 	if err != nil {

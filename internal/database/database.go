@@ -20,7 +20,8 @@ type DB struct {
 func NewDatabase(dbFile string, l *logger.Logger) (*DB, error) {
 	l.Info("Initializing database", zap.String("db_file", dbFile))
 
-	db, err := sql.Open("sqlite", dbFile)
+	// 确保使用 UTF-8 编码打开数据库
+	db, err := sql.Open("sqlite", dbFile+"?_pragma=encoding(\"UTF-8\")")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
@@ -34,7 +35,7 @@ func NewDatabase(dbFile string, l *logger.Logger) (*DB, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	// 设置 UTF-8 编码
+	// 设置 UTF-8 编码 (额外保险)
 	if _, err = db.Exec("PRAGMA encoding = 'UTF-8'"); err != nil {
 		return nil, fmt.Errorf("failed to set encoding: %w", err)
 	}
